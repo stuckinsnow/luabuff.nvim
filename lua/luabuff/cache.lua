@@ -82,12 +82,23 @@ function M.setup_events(config)
 		"BufNew",
 		"BufEnter",
 		"BufLeave",
-		"BufModifiedSet",
 	}, {
 		group = group,
 		callback = function()
 			M.invalidate()
 			-- Force refresh on buffer add/delete to show immediately
+			vim.schedule(function()
+				require("lualine").refresh()
+			end)
+		end,
+	})
+
+	-- Invalidate cache when a buffer's modified state changes.
+	vim.api.nvim_create_autocmd("OptionSet", {
+		group = group,
+		pattern = "modified",
+		callback = function()
+			M.invalidate()
 			vim.schedule(function()
 				require("lualine").refresh()
 			end)
