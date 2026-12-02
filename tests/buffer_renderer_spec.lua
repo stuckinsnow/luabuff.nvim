@@ -2,6 +2,7 @@
 
 local h = dofile("tests/helpers.lua")
 local renderer = require("luabuff.buffer-renderer")
+local buffer_state = require("luabuff.buffer-state")
 local cache = require("luabuff.cache")
 local highlights = require("luabuff.highlights")
 local pin_manager = require("luabuff.pin-manager")
@@ -19,7 +20,12 @@ local function setup_renderer(opts)
 			inactive_separators = "|",
 			pin_icon = "P",
 			modified_icon = "*",
+			show_error_count = false,
+			show_warn_count = false,
+			error_icon = "E",
+			warn_icon = "W",
 		}, opts or {}),
+		get_buffer_diagnostics = buffer_state.get_buffer_diagnostics,
 		get_bg_color = highlights.get_bg_color,
 		create_separator_highlight = highlights.create_separator_highlight,
 		get_buffer_highlight = highlights.get_buffer_highlight,
@@ -101,6 +107,47 @@ test("uses cached result until invalidated", function()
 	h.assert_eq(second, "custom_cached_string", "returns cached string when valid")
 	assert(first ~= second, "cached string differs from initial render")
 	cache.invalidate()
+end)
+
+test("show_error_count displays error count only when enabled and errors > 0", function()
+	local ns = vim.api.nvim_create_namespace("luabuff_test_render_errors")
+
+	-- Disabled by default
+	setup_renderer({ show_error_count = false, error_icon = "E" })
+	local buf = h.reset_buffers()
+	vim.api.nvim_buf_set_name(buf, "/tmp/luabuff_err.lua")
+	vim.diagnostic.set(ns, buf, {
+		{ lnum = 0, col = 0, message = "e1", severity = vim.diagnostic.severity.ERROR },
+		{ lnum = 0, col = 0, message = "e2", severity = vim.diagnostic.severity.ERROR },
+	})
+	local out_disabled = renderer.render_buffers({ buf }, { [1] = buf })
+	h.assert_not_contains(out_disabled, "E 2", "error count hidden when show_error_count is false")
+
+	-- Enabled with 2 errors
+	setup_renderer({ show_error_count = true, error_icon = "E" })
+	local out_enabled = renderer.render_buffers({ buf }, { [1] = buf })
+	h.assert_contains(out_enabled, "1 - luabuff_err.lua E 2", "error count shown when show_error_count is true")
+
+	-- Enabled with only warnings (0 errors)
+	vim.diagnostic.set(ns, buf, {
+		{ lnum = 0, col = 0, message = "w1", severity = vim.diagnostic.severity.WARN },
+	})
+	cache.invalidate()
+	local out_warn_only = renderer.render_buffers({ buf }, { [1] = buf })
+	h.assert_not_contains(out_warn_only, "E ", "no error count when only warnings exist")
+	h.assert_not_contains(out_warn_only, "W ", "warn count hidden when show_warn_count is false")
+
+	-- Enable both error and warn counts
+	setup_renderer({ show_error_count = true, show_warn_count = true, error_icon = "E", warn_icon = "W" })
+	vim.diagnostic.set(ns, buf, {
+		{ lnum = 0, col = 0, message = "e1", severity = vim.diagnostic.severity.ERROR },
+		{ lnum = 0, col = 0, message = "w1", severity = vim.diagnostic.severity.WARN },
+		{ lnum = 0, col = 0, message = "w2", severity = vim.diagnostic.severity.WARN },
+	})
+	local out_both = renderer.render_buffers({ buf }, { [1] = buf })
+	h.assert_contains(out_both, "1 - luabuff_err.lua E 1 W 2", "both error and warn counts shown")
+
+	vim.diagnostic.reset(ns, buf)
 end)
 
 return finish()

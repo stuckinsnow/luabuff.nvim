@@ -3,6 +3,7 @@ local M = {}
 
 local cache = require("luabuff.cache")
 local buffer_renderer = require("luabuff.buffer-renderer")
+local buffer_state = require("luabuff.buffer-state")
 local pin_manager = require("luabuff.pin-manager")
 local highlights = require("luabuff.highlights")
 
@@ -14,6 +15,10 @@ local config = {
 	pinned_key = "LuaBuffPinnedBuffers",
 	pin_icon = "📌",
 	modified_icon = "●",
+	show_error_count = false,
+	show_warn_count = false,
+	error_icon = "",
+	warn_icon = "",
 	updatetime = 1000,
 	sort_by = "id", -- "id" or "modified"
 	sort_direction = "asc", -- "asc" or "desc"
@@ -43,6 +48,7 @@ end
 -- Setup buffer renderer with dependencies
 buffer_renderer.setup({
 	config = config,
+	get_buffer_diagnostics = buffer_state.get_buffer_diagnostics,
 	get_bg_color = highlights.get_bg_color,
 	create_separator_highlight = highlights.create_separator_highlight,
 	get_buffer_highlight = highlights.get_buffer_highlight,

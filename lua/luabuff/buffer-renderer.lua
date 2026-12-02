@@ -4,6 +4,7 @@ local cache = require("luabuff.cache")
 
 -- Dependencies that will be injected
 local config = nil
+local get_buffer_diagnostics = nil
 local get_bg_color = nil
 local create_separator_highlight = nil
 local get_buffer_highlight = nil
@@ -17,9 +18,12 @@ function M.setup(deps)
 	config.max_visible_buffers = config.max_visible_buffers or 10
 	config.modified_icon = config.modified_icon or "●"
 	config.pin_icon = config.pin_icon or "📌"
+	config.error_icon = config.error_icon or ""
+	config.warn_icon = config.warn_icon or ""
 	config.active_separators = config.active_separators or ""
 	config.inactive_separators = config.inactive_separators or "|"
 
+	get_buffer_diagnostics = deps.get_buffer_diagnostics
 	get_bg_color = deps.get_bg_color
 	create_separator_highlight = deps.create_separator_highlight
 	get_buffer_highlight = deps.get_buffer_highlight
@@ -119,6 +123,21 @@ function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 		-- Add modified indicator
 		if is_modified and config and config.modified_icon then
 			display_name = display_name .. " " .. config.modified_icon
+		end
+
+		-- Add diagnostic count indicators (single read for both errors and warnings)
+		if config and (config.show_error_count or config.show_warn_count) and get_buffer_diagnostics then
+			local counts = get_buffer_diagnostics(bufnr)
+			if counts then
+				if config.show_error_count and counts.error and counts.error > 0 then
+					local icon = (config.error_icon and config.error_icon ~= "") and (config.error_icon .. " ") or ""
+					display_name = display_name .. " " .. icon .. counts.error
+				end
+				if config.show_warn_count and counts.warn and counts.warn > 0 then
+					local icon = (config.warn_icon and config.warn_icon ~= "") and (config.warn_icon .. " ") or ""
+					display_name = display_name .. " " .. icon .. counts.warn
+				end
+			end
 		end
 
 		-- Add pin indicator
