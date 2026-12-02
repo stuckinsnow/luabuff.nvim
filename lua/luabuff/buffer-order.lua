@@ -21,17 +21,15 @@ function M.move_buffer(direction, get_sorted_buffers, custom_order, save_positio
 		return
 	end
 
-	-- Ensure both buffers have explicit order values, then swap
+	-- Normalize order values to match current sorted positions, then swap
 	for i, b in ipairs(buffers) do
-		if not custom_order[b] then
-			custom_order[b] = i
-		end
+		custom_order[b] = i
 	end
 	custom_order[buffers[idx]], custom_order[buffers[swap_idx]] =
 		custom_order[buffers[swap_idx]], custom_order[buffers[idx]]
 	save_positions()
 	cache.invalidate()
-	require("lualine").refresh()
+	cache.refresh_lualine()
 end
 
 return M

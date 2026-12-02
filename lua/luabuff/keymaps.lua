@@ -27,18 +27,16 @@ function M.setup(luabuff_module)
 		end
 
 		if current_index then
+			local start_idx, end_idx
 			if direction == "left" then
-				-- Delete buffers to the left
-				for i = 1, current_index - 1 do
-					if vim.api.nvim_buf_is_valid(buffers[i]) and not vim.bo[buffers[i]].modified then
-						vim.api.nvim_buf_delete(buffers[i], { force = false })
-					end
-				end
+				start_idx, end_idx = 1, current_index - 1
 			elseif direction == "right" then
-				-- Delete buffers to the right
-				for i = current_index + 1, #buffers do
+				start_idx, end_idx = current_index + 1, #buffers
+			end
+			if start_idx then
+				for i = start_idx, end_idx do
 					if vim.api.nvim_buf_is_valid(buffers[i]) and not vim.bo[buffers[i]].modified then
-						vim.api.nvim_buf_delete(buffers[i], { force = false })
+						pcall(vim.api.nvim_buf_delete, buffers[i], { force = false })
 					end
 				end
 			end
@@ -62,10 +60,7 @@ function M.setup(luabuff_module)
 	-- Map Alt-1 through Alt-6 to switch to the corresponding buffer position
 	for i = 1, 6 do
 		vim.keymap.set("n", "<A-" .. i .. ">", function()
-			local bufnr = luabuff_module.get_buffer_by_position(i)
-			if bufnr and vim.api.nvim_buf_is_valid(bufnr) then
-				vim.api.nvim_set_current_buf(bufnr)
-			end
+			luabuff_module.switch_to_buffer_by_position(i)
 		end, { desc = "Go to buffer " .. i })
 	end
 

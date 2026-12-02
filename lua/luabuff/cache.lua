@@ -10,7 +10,15 @@ local last_mode = nil
 -- Check if we're in normal mode
 local function is_normal_mode()
 	local mode = vim.api.nvim_get_mode().mode
-	return mode == "n" or mode == "no" or mode == "nov" or mode == "noV" or mode == "noCTRL-V"
+	return mode == "n" or mode == "no" or mode == "nov" or mode == "noV" or mode == "no\22"
+end
+
+-- Safely refresh lualine if it is available
+function M.refresh_lualine()
+	local ok, lualine = pcall(require, "lualine")
+	if ok and type(lualine.refresh) == "function" then
+		lualine.refresh()
+	end
 end
 
 -- Invalidate cache
@@ -67,9 +75,7 @@ function M.setup_events(config)
 			if M.should_refresh() then
 				M.invalidate()
 				-- Trigger lualine refresh after a short delay to batch updates
-				vim.defer_fn(function()
-					require("lualine").refresh()
-				end, 50)
+				vim.defer_fn(M.refresh_lualine, 50)
 			end
 		end,
 	})
@@ -87,9 +93,7 @@ function M.setup_events(config)
 		callback = function()
 			M.invalidate()
 			-- Force refresh on buffer add/delete to show immediately
-			vim.schedule(function()
-				require("lualine").refresh()
-			end)
+			vim.schedule(M.refresh_lualine)
 		end,
 	})
 
@@ -99,9 +103,7 @@ function M.setup_events(config)
 		pattern = "modified",
 		callback = function()
 			M.invalidate()
-			vim.schedule(function()
-				require("lualine").refresh()
-			end)
+			vim.schedule(M.refresh_lualine)
 		end,
 	})
 
@@ -117,9 +119,7 @@ function M.setup_events(config)
 		callback = function()
 			M.invalidate()
 			-- Refresh lualine when entering/leaving normal mode
-			vim.defer_fn(function()
-				require("lualine").refresh()
-			end, 50)
+			vim.defer_fn(M.refresh_lualine, 50)
 		end,
 	})
 

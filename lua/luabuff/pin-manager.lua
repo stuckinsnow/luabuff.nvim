@@ -8,6 +8,7 @@ local config = {}
 
 function M.setup(opts)
 	config = opts or {}
+	config.pinned_key = config.pinned_key or "LuaBuffPinnedBuffers"
 
 	-- Initialize pinned buffers from saved state
 	if vim.tbl_isempty(pinned_buffers) then
@@ -26,6 +27,9 @@ end
 
 -- Save pinned buffers to vim.g
 local function save_pinned_buffers()
+	if not config.pinned_key then
+		return
+	end
 	local buf_strings = {}
 	for _, buf in ipairs(pinned_buffers) do
 		table.insert(buf_strings, tostring(buf))
@@ -54,7 +58,14 @@ end
 -- Toggle pin status of current buffer
 function M.toggle_pin_current()
 	M.toggle_pin(vim.api.nvim_get_current_buf())
-	require("lualine").refresh()
+	cache.refresh_lualine()
+end
+
+-- Reset pinned buffers (useful for testing)
+function M.reset()
+	pinned_buffers = {}
+	save_pinned_buffers()
+	cache.invalidate()
 end
 
 return M

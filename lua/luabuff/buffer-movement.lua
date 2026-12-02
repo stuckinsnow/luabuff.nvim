@@ -1,5 +1,7 @@
 local M = {}
 
+local position_map = {}
+
 local function safe_switch(bufnr)
 	if not bufnr or not vim.api.nvim_buf_is_valid(bufnr) then
 		return false
@@ -12,90 +14,70 @@ local function safe_switch(bufnr)
 	return true
 end
 
-function M.setup(position_map)
-	-- Navigate to previous buffer by position
-	function M.goto_previous_buffer()
-		if vim.tbl_isempty(position_map) then
-			vim.cmd("bprevious")
+local function navigate_buffer(step, fallback_cmd)
+	if vim.tbl_isempty(position_map) then
+		vim.cmd(fallback_cmd)
+		return
+	end
+
+	local current_buf = vim.api.nvim_get_current_buf()
+	local current_position = nil
+
+	for pos, bufnr in pairs(position_map) do
+		if bufnr == current_buf then
+			current_position = pos
+			break
+		end
+	end
+
+	if not current_position then
+		vim.cmd(fallback_cmd)
+		return
+	end
+
+	local total_buffers = #position_map
+	if total_buffers == 0 then
+		total_buffers = vim.tbl_count(position_map)
+	end
+
+	local target_position = ((current_position - 1 + step) % total_buffers) + 1
+
+	for _ = 1, total_buffers do
+		if safe_switch(position_map[target_position]) then
 			return
 		end
-
-		local current_buf = vim.api.nvim_get_current_buf()
-		local current_position = nil
-
-		for pos, bufnr in pairs(position_map) do
-			if bufnr == current_buf then
-				current_position = pos
-				break
-			end
-		end
-
-		if not current_position then
-			vim.cmd("bprevious")
-			return
-		end
-
-		local total_buffers = vim.tbl_count(position_map)
-		local prev_position = current_position == 1 and total_buffers or current_position - 1
-
-		for _ = 1, total_buffers do
-			local prev_bufnr = position_map[prev_position]
-			if safe_switch(prev_bufnr) then
-				return
-			end
-			prev_position = prev_position == 1 and total_buffers or prev_position - 1
-		end
+		target_position = ((target_position - 1 + step) % total_buffers) + 1
 	end
+end
 
-	-- Navigate to next buffer by position
-	function M.goto_next_buffer()
-		if vim.tbl_isempty(position_map) then
-			vim.cmd("bnext")
-			return
-		end
+function M.setup(new_position_map)
+	position_map = new_position_map or {}
+end
 
-		local current_buf = vim.api.nvim_get_current_buf()
-		local current_position = nil
+-- Navigate to previous buffer by position
+function M.goto_previous_buffer()
+	navigate_buffer(-1, "bprevious")
+end
 
-		for pos, bufnr in pairs(position_map) do
-			if bufnr == current_buf then
-				current_position = pos
-				break
-			end
-		end
+-- Navigate to next buffer by position
+function M.goto_next_buffer()
+	navigate_buffer(1, "bnext")
+end
 
-		if not current_position then
-			vim.cmd("bnext")
-			return
-		end
+-- Function to switch to buffer by position (for click handling)
+function M.switch_to_buffer_by_position(position)
+	local bufnr = position_map[position]
+	return safe_switch(bufnr)
+end
 
-		local total_buffers = vim.tbl_count(position_map)
-		local next_position = current_position == total_buffers and 1 or current_position + 1
+-- Function to get buffer by position (for keymaps)
+function M.get_buffer_by_position(position)
+	return position_map[position]
+end
 
-		for _ = 1, total_buffers do
-			local next_bufnr = position_map[next_position]
-			if safe_switch(next_bufnr) then
-				return
-			end
-			next_position = next_position == total_buffers and 1 or next_position + 1
-		end
-	end
-
-	-- Function to switch to buffer by position (for click handling)
-	function M.switch_to_buffer_by_position(position)
-		local bufnr = position_map[position]
-		safe_switch(bufnr)
-	end
-
-	-- Function to get buffer by position (for keymaps)
-	function M.get_buffer_by_position(position)
-		return position_map[position]
-	end
-
-	-- Keep the original switch_to_buffer function for backward compatibility
-	function M.switch_to_buffer(bufnr)
-		safe_switch(bufnr)
-	end
+-- Keep the original switch_to_buffer function for backward compatibility
+function M.switch_to_buffer(bufnr)
+	return safe_switch(bufnr)
 end
 
 return M

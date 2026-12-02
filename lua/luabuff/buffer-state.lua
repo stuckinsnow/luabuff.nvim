@@ -28,22 +28,28 @@ function M.get_buffer_diagnostics(bufnr)
 
 	local diagnostics = vim.diagnostic.get(bufnr)
 	local counts = { error = 0, warn = 0, info = 0, hint = 0 }
-	local max_severity = nil
 
 	for _, diag in ipairs(diagnostics) do
 		if diag.severity == vim.diagnostic.severity.ERROR then
 			counts.error = counts.error + 1
-			max_severity = max_severity or "error"
 		elseif diag.severity == vim.diagnostic.severity.WARN then
 			counts.warn = counts.warn + 1
-			max_severity = max_severity or "warn"
 		elseif diag.severity == vim.diagnostic.severity.INFO then
 			counts.info = counts.info + 1
-			max_severity = max_severity or "info"
 		elseif diag.severity == vim.diagnostic.severity.HINT then
 			counts.hint = counts.hint + 1
-			max_severity = max_severity or "hint"
 		end
+	end
+
+	local max_severity = nil
+	if counts.error > 0 then
+		max_severity = "error"
+	elseif counts.warn > 0 then
+		max_severity = "warn"
+	elseif counts.info > 0 then
+		max_severity = "info"
+	elseif counts.hint > 0 then
+		max_severity = "hint"
 	end
 
 	return counts, max_severity

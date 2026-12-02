@@ -9,6 +9,10 @@ function M.setup(luabuff, config, get_sorted_buffers, custom_order, save_positio
 
 	vim.api.nvim_create_user_command("LuaBuffSortBy", function(opts)
 		local args = vim.split(opts.args, "%s+")
+		if args[1] ~= "id" and args[1] ~= "modified" then
+			vim.notify("LuaBuffSortBy: invalid sort mode '" .. tostring(args[1]) .. "' (use 'id' or 'modified')", vim.log.levels.WARN)
+			return
+		end
 		config.sort_by = args[1]
 		if args[2] == "asc" or args[2] == "desc" then
 			config.sort_direction = args[2]
@@ -17,7 +21,7 @@ function M.setup(luabuff, config, get_sorted_buffers, custom_order, save_positio
 		for k in pairs(custom_order) do custom_order[k] = nil end
 		vim.g.LuaBuffPositions = nil
 		cache.invalidate()
-		require("lualine").refresh()
+		cache.refresh_lualine()
 	end, { nargs = "+", complete = function(_, line)
 		local args = vim.split(line, "%s+")
 		if #args <= 2 then return { "id", "modified" } end
@@ -42,8 +46,11 @@ function M.setup(luabuff, config, get_sorted_buffers, custom_order, save_positio
 			local b_pinned = pin_manager.is_pinned(b)
 			if a_pinned and not b_pinned then return true end
 			if b_pinned and not a_pinned then return false end
-			if desc then return timestamps[a] < timestamps[b] end
-			return timestamps[a] > timestamps[b]
+			if timestamps[a] ~= timestamps[b] then
+				if desc then return timestamps[a] < timestamps[b] end
+				return timestamps[a] > timestamps[b]
+			end
+			return a < b
 		end)
 		for k in pairs(custom_order) do custom_order[k] = nil end
 		for i, buf in ipairs(buffers) do
@@ -51,7 +58,7 @@ function M.setup(luabuff, config, get_sorted_buffers, custom_order, save_positio
 		end
 		save_positions()
 		cache.invalidate()
-		require("lualine").refresh()
+		cache.refresh_lualine()
 	end, { nargs = "?", complete = function() return { "asc", "desc" } end, desc = "One-time sort by git commit date" })
 end
 

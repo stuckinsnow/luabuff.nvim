@@ -3,7 +3,6 @@ local M = {}
 
 local cache = require("luabuff.cache")
 local buffer_renderer = require("luabuff.buffer-renderer")
-local buffer_state = require("luabuff.buffer-state")
 local pin_manager = require("luabuff.pin-manager")
 local highlights = require("luabuff.highlights")
 
@@ -30,10 +29,6 @@ function M.setup(opts)
 	cache.setup_events(config)
 
 	pin_manager.setup(config)
-
-	if vim.o.updatetime > config.updatetime then
-		vim.o.updatetime = config.updatetime
-	end
 end
 
 -- Create buffer position mapping
@@ -48,9 +43,6 @@ end
 -- Setup buffer renderer with dependencies
 buffer_renderer.setup({
 	config = config,
-	get_buffer_state = buffer_state.get_buffer_state,
-	get_buffer_diagnostics = buffer_state.get_buffer_diagnostics,
-	get_git_status = buffer_state.get_git_status,
 	get_bg_color = highlights.get_bg_color,
 	create_separator_highlight = highlights.create_separator_highlight,
 	get_buffer_highlight = highlights.get_buffer_highlight,
@@ -82,7 +74,9 @@ local function restore_positions()
 	end
 end
 
+local positions_group = vim.api.nvim_create_augroup("LuaBuffPositions", { clear = true })
 vim.api.nvim_create_autocmd("BufRead", {
+	group = positions_group,
 	callback = function()
 		restore_positions()
 	end,
@@ -92,6 +86,17 @@ local function get_sorted_buffers()
 	local buffers = vim.tbl_filter(function(buf)
 		return vim.bo[buf].buflisted and vim.api.nvim_buf_is_valid(buf)
 	end, vim.api.nvim_list_bufs())
+
+	-- Precompute mtimes once when sorting by modified time
+	local mtimes = nil
+	if config.sort_by == "modified" then
+		mtimes = {}
+		for _, buf in ipairs(buffers) do
+			local name = vim.api.nvim_buf_get_name(buf)
+			local stat = name ~= "" and vim.uv.fs_stat(name)
+			mtimes[buf] = stat and stat.mtime.sec or 0
+		end
+	end
 
 	table.sort(buffers, function(a, b)
 		local a_pinned = pin_manager.is_pinned(a)
@@ -104,24 +109,27 @@ local function get_sorted_buffers()
 			return false
 		end
 
-		-- Custom manual order takes priority
-		if custom_order[a] or custom_order[b] then
-			local a_order = custom_order[a] or a
-			local b_order = custom_order[b] or b
-			return a_order < b_order
+		-- Custom manual order takes priority (maintains strict weak ordering)
+		local a_order = custom_order[a]
+		local b_order = custom_order[b]
+		if a_order ~= nil and b_order ~= nil then
+			if a_order ~= b_order then
+				return a_order < b_order
+			end
+		elseif a_order ~= nil then
+			return true
+		elseif b_order ~= nil then
+			return false
 		end
 
-		if config.sort_by == "modified" then
-			local a_name = vim.api.nvim_buf_get_name(a)
-			local b_name = vim.api.nvim_buf_get_name(b)
-			local a_stat = a_name ~= "" and vim.uv.fs_stat(a_name)
-			local b_stat = b_name ~= "" and vim.uv.fs_stat(b_name)
-			local a_mtime = a_stat and a_stat.mtime.sec or 0
-			local b_mtime = b_stat and b_stat.mtime.sec or 0
-			if config.sort_direction == "desc" then
-				return a_mtime < b_mtime
+		if mtimes then
+			if mtimes[a] ~= mtimes[b] then
+				if config.sort_direction == "desc" then
+					return mtimes[a] < mtimes[b]
+				end
+				return mtimes[a] > mtimes[b]
 			end
-			return a_mtime > b_mtime
+			return a < b
 		end
 
 		if config.sort_direction == "desc" then

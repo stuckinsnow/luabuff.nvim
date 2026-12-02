@@ -5,7 +5,7 @@ local pin_manager = require("luabuff.pin-manager")
 
 -- Get background color from highlight group
 function M.get_bg_color(highlight_group)
-	local hl = vim.api.nvim_get_hl(0, { name = highlight_group })
+	local hl = vim.api.nvim_get_hl(0, { name = highlight_group, link = false })
 	if hl.bg then
 		return string.format("#%06x", hl.bg)
 	end
@@ -19,11 +19,7 @@ function M.create_separator_highlight(from_bg, to_bg, separator_type)
 	local hl_name =
 		string.format("LualineDynamicSep_%s_%s_%s", from_bg:gsub("#", ""), to_bg:gsub("#", ""), separator_type)
 
-	if separator_type == "left" then
-		vim.api.nvim_set_hl(0, hl_name, { fg = from_bg, bg = to_bg })
-	else -- right
-		vim.api.nvim_set_hl(0, hl_name, { fg = from_bg, bg = to_bg })
-	end
+	vim.api.nvim_set_hl(0, hl_name, { fg = from_bg, bg = to_bg })
 
 	return hl_name
 end

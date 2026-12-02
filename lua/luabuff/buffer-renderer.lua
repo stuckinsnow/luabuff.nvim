@@ -100,13 +100,9 @@ function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 		table.insert(buffer_strings, indicator)
 	end
 
-	-- Find the index of the active buffer within visible range
-	local active_index_in_visible = nil
-	for i = start_pos, end_pos do
-		if buffers[i] == current_buf then
-			active_index_in_visible = i - start_pos + 1 + (has_more_before and 1 or 0)
-			break
-		end
+	local function get_buf_bg(target_bufnr)
+		local hl = get_buffer_highlight and get_buffer_highlight(target_bufnr) or "Normal"
+		return get_bg_color and get_bg_color(hl) or "#000000"
 	end
 
 	-- Process visible buffers
@@ -116,10 +112,9 @@ function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 		local highlight = get_buffer_highlight and get_buffer_highlight(bufnr) or "Normal"
 		local is_modified = vim.api.nvim_get_option_value("modified", { buf = bufnr })
 		local is_active = (bufnr == current_buf)
-		local visible_index = i - start_pos + 1 + (has_more_before and 1 or 0)
 		local is_last_visible = (i == end_pos and not has_more_after)
 		local is_first_visible = (i == start_pos and not has_more_before)
-		local is_after_active = (active_index_in_visible and visible_index == active_index_in_visible + 1)
+		local is_after_active = (i > start_pos and buffers[i - 1] == current_buf)
 
 		-- Add modified indicator
 		if is_modified and config and config.modified_icon then
@@ -132,72 +127,35 @@ function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 		end
 
 		local buffer_str
-		local current_bg = get_bg_color and get_bg_color(highlight) or "#000000"
 
 		if is_active then
-			if is_last_visible then
-				-- Last active buffer - no right separator
-				if is_first_visible then
-					-- First and active buffer - no left separator
-					buffer_str = string.format("%%#%s# %s %%*", highlight, display_name)
-				else
-					-- Active buffer with left separator only
-					local prev_bufnr = buffers[i - 1]
-					local prev_highlight = get_buffer_highlight and get_buffer_highlight(prev_bufnr) or "Normal"
-					local prev_bg = get_bg_color and get_bg_color(prev_highlight) or "#000000"
-					local left_sep_hl = create_separator_highlight
-							and create_separator_highlight(prev_bg, current_bg, "left")
-						or "Normal"
-					local active_sep = (config and config.active_separators) or ""
-					buffer_str =
-						string.format("%%#%s#%s%%#%s# %s %%*", left_sep_hl, active_sep, highlight, display_name)
-				end
-			else
-				-- Regular active buffer with separators
-				if is_first_visible then
-					-- First active buffer - no left separator, only right
-					local next_bufnr = buffers[i + 1]
-					local next_highlight = get_buffer_highlight and get_buffer_highlight(next_bufnr) or "Normal"
-					local next_bg = get_bg_color and get_bg_color(next_highlight) or "#000000"
-					local right_sep_hl = create_separator_highlight
-							and create_separator_highlight(current_bg, next_bg, "right")
-						or "Normal"
-					local active_sep = (config and config.active_separators) or ""
-					buffer_str =
-						string.format("%%#%s# %s %%#%s#%s%%*", highlight, display_name, right_sep_hl, active_sep)
-				else
-					-- Regular active buffer with both separators
-					local prev_bufnr = buffers[i - 1]
-					local next_bufnr = buffers[i + 1]
-					local prev_highlight = get_buffer_highlight and get_buffer_highlight(prev_bufnr) or "Normal"
-					local next_highlight = get_buffer_highlight and get_buffer_highlight(next_bufnr) or "Normal"
-					local prev_bg = get_bg_color and get_bg_color(prev_highlight) or "#000000"
-					local next_bg = get_bg_color and get_bg_color(next_highlight) or "#000000"
-					local left_sep_hl = create_separator_highlight
-							and create_separator_highlight(prev_bg, current_bg, "left")
-						or "Normal"
-					local right_sep_hl = create_separator_highlight
-							and create_separator_highlight(current_bg, next_bg, "right")
-						or "Normal"
-					local active_sep = (config and config.active_separators) or ""
-					buffer_str = string.format(
-						"%%#%s#%s%%#%s# %s %%#%s#%s%%*",
-						left_sep_hl,
-						active_sep,
-						highlight,
-						display_name,
-						right_sep_hl,
-						active_sep
-					)
-				end
+			local current_bg = get_bg_color and get_bg_color(highlight) or "#000000"
+			local active_sep = (config and config.active_separators) or ""
+			local left_part = ""
+			local right_part = ""
+
+			if not is_first_visible then
+				local prev_bg = get_buf_bg(buffers[i - 1])
+				local left_sep_hl = create_separator_highlight
+						and create_separator_highlight(prev_bg, current_bg, "left")
+					or "Normal"
+				left_part = string.format("%%#%s#%s", left_sep_hl, active_sep)
 			end
+
+			if not is_last_visible then
+				local next_bg = get_buf_bg(buffers[i + 1])
+				local right_sep_hl = create_separator_highlight
+						and create_separator_highlight(current_bg, next_bg, "right")
+					or "Normal"
+				right_part = string.format("%%#%s#%s", right_sep_hl, active_sep)
+			end
+
+			buffer_str = string.format("%s%%#%s# %s %s%%*", left_part, highlight, display_name, right_part)
 		else
 			-- Inactive buffer - add left separator only if NOT first and NOT directly after active buffer
 			if is_first_visible or is_after_active then
-				-- First buffer or buffer immediately after active - no left separator
 				buffer_str = string.format("%%#%s# %s %%*", highlight, display_name)
 			else
-				-- Regular inactive buffer with left separator
 				local inactive_sep = (config and config.inactive_separators) or "|"
 				buffer_str =
 					string.format("%%#LualineBufferSeparator#%s%%#%s# %s %%*", inactive_sep, highlight, display_name)

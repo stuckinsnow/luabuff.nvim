@@ -1,0 +1,106 @@
+-- Tests for buffer-renderer
+
+local h = dofile("tests/helpers.lua")
+local renderer = require("luabuff.buffer-renderer")
+local cache = require("luabuff.cache")
+local highlights = require("luabuff.highlights")
+local pin_manager = require("luabuff.pin-manager")
+
+local test, finish = h.new_suite()
+
+local function setup_renderer(opts)
+	pin_manager.setup({ pinned_key = "LuaBuffTestRenderPinned" })
+	pin_manager.reset()
+	cache.invalidate()
+	renderer.setup({
+		config = vim.tbl_extend("force", {
+			max_visible_buffers = 6,
+			active_separators = ">",
+			inactive_separators = "|",
+			pin_icon = "P",
+			modified_icon = "*",
+		}, opts or {}),
+		get_bg_color = highlights.get_bg_color,
+		create_separator_highlight = highlights.create_separator_highlight,
+		get_buffer_highlight = highlights.get_buffer_highlight,
+		is_pinned = pin_manager.is_pinned,
+	})
+end
+
+test("renders single unnamed active buffer without separators", function()
+	setup_renderer()
+	local buf = h.reset_buffers()
+
+	local out = renderer.render_buffers({ buf }, { [1] = buf })
+	h.assert_contains(out, "[No Name]", "unnamed buffer label")
+	h.assert_contains(out, "%#lualine_buffer_normal#", "active highlight")
+	h.assert_not_contains(out, "LualineDynamicSep_", "single active buffer has no dynamic separators")
+	h.assert_not_contains(out, "LualineBufferSeparator", "single active buffer has no inactive separator")
+end)
+
+test("renders named buffers with icons and separators", function()
+	setup_renderer()
+	local buf1 = h.reset_buffers()
+	vim.api.nvim_buf_set_name(buf1, "/tmp/luabuff_alpha.lua")
+
+	local buf2 = h.create_buf("/tmp/luabuff_beta.lua")
+	local buf3 = h.create_buf("/tmp/luabuff_gamma.lua")
+
+	-- Mark buf2 active, buf1 pinned, buf3 modified
+	vim.api.nvim_set_current_buf(buf2)
+	pin_manager.toggle_pin(buf1)
+	vim.bo[buf3].modified = true
+	cache.invalidate()
+
+	local out = renderer.render_buffers({ buf1, buf2, buf3 }, { [1] = buf1, [2] = buf2, [3] = buf3 })
+
+	h.assert_contains(out, "P 1 - luabuff_alpha.lua", "pinned first buffer")
+	h.assert_contains(out, "2 - luabuff_beta.lua", "active middle buffer")
+	h.assert_contains(out, "3 - luabuff_gamma.lua *", "modified third buffer")
+	h.assert_contains(out, "LualineDynamicSep_", "active middle buffer has dynamic separators")
+	-- Buffer immediately after active (buf3) should not have inactive separator
+	h.assert_not_contains(out, "LualineBufferSeparator", "no inactive separator on first or post-active buffer")
+
+	vim.bo[buf3].modified = false
+	pin_manager.reset()
+end)
+
+test("renders scroll indicators when buffers exceed max_visible_buffers", function()
+	setup_renderer({ max_visible_buffers = 3 })
+	local bufs = {}
+	bufs[1] = h.reset_buffers()
+	vim.api.nvim_buf_set_name(bufs[1], "/tmp/luabuff_s1.lua")
+	for i = 2, 6 do
+		bufs[i] = h.create_buf("/tmp/luabuff_s" .. i .. ".lua")
+	end
+
+	-- Focus middle buffer (index 4) so both before and after indicators appear
+	vim.api.nvim_set_current_buf(bufs[4])
+	cache.invalidate()
+
+	local pos_map = {}
+	for i, b in ipairs(bufs) do
+		pos_map[i] = b
+	end
+
+	local out = renderer.render_buffers(bufs, pos_map)
+	h.assert_contains(out, "LualineBufferScrollIndicator", "scroll indicator present")
+	h.assert_contains(out, "‹‹ 2", "2 buffers hidden before")
+	h.assert_contains(out, "1 ››", "1 buffer hidden after")
+	h.assert_contains(out, "4 - luabuff_s4.lua", "active buffer visible")
+end)
+
+test("uses cached result until invalidated", function()
+	setup_renderer()
+	local buf = h.reset_buffers()
+
+	local first = renderer.render_buffers({ buf }, { [1] = buf })
+	cache.set("custom_cached_string")
+	local second = renderer.render_buffers({ buf }, { [1] = buf })
+
+	h.assert_eq(second, "custom_cached_string", "returns cached string when valid")
+	assert(first ~= second, "cached string differs from initial render")
+	cache.invalidate()
+end)
+
+return finish()
