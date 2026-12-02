@@ -1,6 +1,7 @@
 local M = {}
 
 local cache = require("luabuff.cache")
+local formatter = require("luabuff.buffer-formatter")
 
 -- Dependencies that will be injected
 local config = nil
@@ -30,54 +31,6 @@ function M.setup(deps)
 	is_pinned = deps.is_pinned
 end
 
--- Get buffer name without icon
-local function get_buffer_display_name(bufnr, position)
-	local name = vim.api.nvim_buf_get_name(bufnr)
-	if name == "" then
-		return "[No Name]"
-	end
-
-	name = vim.fn.fnamemodify(name, ":t")
-	return string.format("%d - %s", position, name)
-end
-
--- Calculate visible buffer range with scrolling
-local function calculate_visible_range(buffers, current_buf)
-	local total_buffers = #buffers
-
-	if not config or not config.max_visible_buffers or total_buffers <= config.max_visible_buffers then
-		return 1, total_buffers, false, false
-	end
-
-	-- Find the index of the active buffer
-	local active_index = nil
-	for i, bufnr in ipairs(buffers) do
-		if bufnr == current_buf then
-			active_index = i
-			break
-		end
-	end
-
-	if not active_index then
-		return 1, config.max_visible_buffers, false, total_buffers > config.max_visible_buffers
-	end
-
-	-- Try to center the active buffer
-	local half_visible = math.floor(config.max_visible_buffers / 2)
-	local start_pos = math.max(1, active_index - half_visible)
-	local end_pos = math.min(total_buffers, start_pos + config.max_visible_buffers - 1)
-
-	-- Adjust if we're near the end
-	if end_pos - start_pos + 1 < config.max_visible_buffers then
-		start_pos = math.max(1, end_pos - config.max_visible_buffers + 1)
-	end
-
-	local has_more_before = start_pos > 1
-	local has_more_after = end_pos < total_buffers
-
-	return start_pos, end_pos, has_more_before, has_more_after
-end
-
 -- Main buffer rendering function
 function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 	-- Return cached version if still valid
@@ -94,7 +47,9 @@ function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 	local current_buf = vim.api.nvim_get_current_buf()
 
 	-- Calculate visible range
-	local start_pos, end_pos, has_more_before, has_more_after = calculate_visible_range(buffers, current_buf)
+	local max_visible = config and config.max_visible_buffers
+	local start_pos, end_pos, has_more_before, has_more_after =
+		formatter.calculate_visible_range(buffers, current_buf, max_visible)
 
 	local buffer_strings = {}
 
@@ -109,41 +64,20 @@ function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 		return get_bg_color and get_bg_color(hl) or "#000000"
 	end
 
+	local label_deps = {
+		get_buffer_diagnostics = get_buffer_diagnostics,
+		is_pinned = is_pinned,
+	}
+
 	-- Process visible buffers
 	for i = start_pos, end_pos do
 		local bufnr = buffers[i]
-		local display_name = get_buffer_display_name(bufnr, i)
+		local display_name = formatter.format_label(bufnr, i, config, label_deps)
 		local highlight = get_buffer_highlight and get_buffer_highlight(bufnr) or "Normal"
-		local is_modified = vim.api.nvim_get_option_value("modified", { buf = bufnr })
 		local is_active = (bufnr == current_buf)
 		local is_last_visible = (i == end_pos and not has_more_after)
 		local is_first_visible = (i == start_pos and not has_more_before)
 		local is_after_active = (i > start_pos and buffers[i - 1] == current_buf)
-
-		-- Add modified indicator
-		if is_modified and config and config.modified_icon then
-			display_name = display_name .. " " .. config.modified_icon
-		end
-
-		-- Add diagnostic count indicators (single read for both errors and warnings)
-		if config and (config.show_error_count or config.show_warn_count) and get_buffer_diagnostics then
-			local counts = get_buffer_diagnostics(bufnr)
-			if counts then
-				if config.show_error_count and counts.error and counts.error > 0 then
-					local icon = (config.error_icon and config.error_icon ~= "") and (config.error_icon .. " ") or ""
-					display_name = display_name .. " " .. icon .. counts.error
-				end
-				if config.show_warn_count and counts.warn and counts.warn > 0 then
-					local icon = (config.warn_icon and config.warn_icon ~= "") and (config.warn_icon .. " ") or ""
-					display_name = display_name .. " " .. icon .. counts.warn
-				end
-			end
-		end
-
-		-- Add pin indicator
-		if is_pinned and is_pinned(bufnr) and config and config.pin_icon then
-			display_name = config.pin_icon .. " " .. display_name
-		end
 
 		local buffer_str
 

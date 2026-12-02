@@ -48,6 +48,10 @@ require("luabuff").setup({
   pinned_key = "LuaBuffPinnedBuffers", -- vim.g key for storing pinned buffers
   pin_icon = "📌",                -- Icon shown for pinned buffers
   modified_icon = "●",            -- Icon shown for modified buffers
+  show_error_count = false,       -- Show error count in buffer tabs
+  show_warn_count = false,        -- Show warning count in buffer tabs
+  error_icon = "",               -- Icon shown before error count
+  warn_icon = "",                -- Icon shown before warning count
   updatetime = 1000,              -- Update frequency in milliseconds
   sort_by = "id",                 -- Sort order: "id" (buffer number) or "modified" (file modification time)
   sort_direction = "asc",         -- Sort direction: "asc" or "desc"
@@ -56,17 +60,21 @@ require("luabuff").setup({
 
 ### Configuration Options
 
-| Option                | Type   | Default                  | Description                                 |
-| --------------------- | ------ | ------------------------ | ------------------------------------------- |
-| `max_visible_buffers` | number | `6`                      | Maximum buffers shown before scrolling      |
-| `active_separators`   | string | `""`                     | Separator character(s) for active buffer    |
-| `inactive_separators` | string | `"╲"`                    | Separator character(s) for inactive buffers |
-| `pinned_key`          | string | `"LuaBuffPinnedBuffers"` | Key for storing pinned buffer state         |
-| `pin_icon`            | string | `"📌"`                   | Icon displayed next to pinned buffers       |
-| `modified_icon`       | string | `"●"`                    | Icon displayed next to modified buffers     |
-| `updatetime`          | number | `1000`                   | Cache refresh interval in milliseconds      |
-| `sort_by`             | string | `"id"`                   | Sort order: `"id"` or `"modified"`          |
-| `sort_direction`      | string | `"asc"`                  | Sort direction: `"asc"` or `"desc"`         |
+| Option                | Type    | Default                  | Description                                  |
+| --------------------- | ------- | ------------------------ | -------------------------------------------- |
+| `max_visible_buffers` | number  | `6`                      | Maximum buffers shown before scrolling       |
+| `active_separators`   | string  | `""`                     | Separator character(s) for active buffer     |
+| `inactive_separators` | string  | `"╲"`                    | Separator character(s) for inactive buffers  |
+| `pinned_key`          | string  | `"LuaBuffPinnedBuffers"` | Key for storing pinned buffer state          |
+| `pin_icon`            | string  | `"📌"`                   | Icon displayed next to pinned buffers        |
+| `modified_icon`       | string  | `"●"`                    | Icon displayed next to modified buffers      |
+| `show_error_count`    | boolean | `false`                  | Show diagnostic error count in buffer tabs   |
+| `show_warn_count`     | boolean | `false`                  | Show diagnostic warning count in buffer tabs |
+| `error_icon`          | string  | `""`                    | Icon displayed before error count            |
+| `warn_icon`           | string  | `""`                    | Icon displayed before warning count          |
+| `updatetime`          | number  | `1000`                   | Cache refresh interval in milliseconds       |
+| `sort_by`             | string  | `"id"`                   | Sort order: `"id"` or `"modified"`           |
+| `sort_direction`      | string  | `"asc"`                  | Sort direction: `"asc"` or `"desc"`          |
 
 ## 🎨 Lualine Integration
 
@@ -89,6 +97,29 @@ require('lualine').setup({
     lualine_x = {'encoding', 'fileformat', 'filetype'},
     lualine_y = {'progress'},
     lualine_z = {'location'}
+  },
+})
+```
+
+### Error Component
+
+`luabuff` also provides a standalone lualine component that lists buffers with errors and their first error line (`<bufnr>:<line>` or `<bufnr>:<line>+`). Because it is a separate component, you can place it in any lualine section:
+
+```lua
+local error_component = require('luabuff').error_component()
+
+require('lualine').setup({
+  tabline = {
+    lualine_b = { require('luabuff').get_buffers },
+    lualine_c = {
+      {
+        error_component,
+        colored = true,
+        color = 'lualine_error',
+        update_in_insert = false,
+        always_visible = false,
+      },
+    },
   },
 })
 ```
@@ -139,15 +170,16 @@ vim.keymap.set('n', '<leader>bg', '<cmd>LuaBuffSortByGitDate<CR>', { desc = 'Sor
 
 ### Public API
 
-| Function                            | Description                                    |
-| ----------------------------------- | ---------------------------------------------- |
-| `get_buffers()`                     | Returns formatted buffer string for lualine    |
-| `goto_next_buffer()`                | Navigate to next buffer by position            |
-| `goto_previous_buffer()`            | Navigate to previous buffer by position        |
-| `toggle_pin_current()`              | Toggle pin status of current buffer            |
-| `move_buffer(direction)`            | Move current buffer left (-1) or right (1)     |
-| `get_buffer_by_position(pos)`       | Get buffer number at specific position         |
-| `switch_to_buffer_by_position(pos)` | Switch to buffer at position (used for clicks) |
+| Function                            | Description                                                      |
+| ----------------------------------- | ---------------------------------------------------------------- |
+| `get_buffers()`                     | Returns formatted buffer string for lualine                      |
+| `error_component()`                 | Returns a lualine component listing buffer errors (`bufnr:line`) |
+| `goto_next_buffer()`                | Navigate to next buffer by position                              |
+| `goto_previous_buffer()`            | Navigate to previous buffer by position                          |
+| `toggle_pin_current()`              | Toggle pin status of current buffer                              |
+| `move_buffer(direction)`            | Move current buffer left (-1) or right (1)                       |
+| `get_buffer_by_position(pos)`       | Get buffer number at specific position                           |
+| `switch_to_buffer_by_position(pos)` | Switch to buffer at position (used for clicks)                   |
 
 ## 🎨 Highlight Groups
 

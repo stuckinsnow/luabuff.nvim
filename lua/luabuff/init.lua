@@ -6,6 +6,7 @@ local buffer_renderer = require("luabuff.buffer-renderer")
 local buffer_state = require("luabuff.buffer-state")
 local pin_manager = require("luabuff.pin-manager")
 local highlights = require("luabuff.highlights")
+local error_messages = require("luabuff.error-messages")
 
 -- Default configuration
 local config = {
@@ -164,6 +165,10 @@ end
 
 function M.get_buffers()
 	return M.custom_buffers()
+end
+
+function M.error_component()
+	return error_messages.error_component()
 end
 
 function M.get_sorted_buffers()
