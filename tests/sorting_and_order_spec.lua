@@ -3,6 +3,7 @@
 local h = dofile("tests/helpers.lua")
 local luabuff = require("luabuff")
 local pin_manager = require("luabuff.pin-manager")
+local highlight_manager = require("luabuff.highlight-manager")
 
 local test, finish = h.new_suite()
 
@@ -10,8 +11,11 @@ local function reset_all()
 	vim.g.LuaBuffPositions = nil
 	pin_manager.setup({ pinned_key = "LuaBuffTestSortPinned" })
 	pin_manager.reset()
+	highlight_manager.setup({ highlighted_key = "LuaBuffTestSortHighlighted" })
+	highlight_manager.reset()
 	luabuff.setup({
 		pinned_key = "LuaBuffTestSortPinned",
+		highlighted_key = "LuaBuffTestSortHighlighted",
 		sort_by = "id",
 		sort_direction = "asc",
 	})
@@ -95,6 +99,24 @@ test("LuaBuffSortBy clears custom order and rejects invalid mode", function()
 	-- Valid mode resets custom order
 	vim.cmd("LuaBuffSortBy id asc")
 	h.assert_eq(luabuff.get_sorted_buffers()[1], buf1, "custom order cleared by LuaBuffSortBy")
+end)
+
+test("highlighting a buffer does not change its position in sorted order", function()
+	local buf1 = reset_all()
+	local buf2 = h.create_buf()
+	local buf3 = h.create_buf()
+
+	vim.api.nvim_set_current_buf(buf3)
+	vim.cmd("LuaBuffToggleHighlight")
+
+	h.assert_eq(luabuff.is_highlighted(buf3), true, "buf3 highlighted via command")
+	local sorted = luabuff.get_sorted_buffers()
+	h.assert_eq(sorted[1], buf1, "buf1 remains 1st")
+	h.assert_eq(sorted[2], buf2, "buf2 remains 2nd")
+	h.assert_eq(sorted[3], buf3, "highlighted buf3 stays 3rd and does not move")
+
+	vim.cmd("LuaBuffToggleHighlight")
+	h.assert_eq(luabuff.is_highlighted(buf3), false, "buf3 unhighlighted via command")
 end)
 
 return finish()

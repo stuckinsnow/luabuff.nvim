@@ -6,6 +6,7 @@ local pin_manager = require("luabuff.pin-manager")
 function M.setup(luabuff, config, get_sorted_buffers, custom_order, save_positions)
 	vim.api.nvim_create_user_command("LuaBuffMoveLeft", function() luabuff.move_buffer(-1) end, { desc = "Move buffer left" })
 	vim.api.nvim_create_user_command("LuaBuffMoveRight", function() luabuff.move_buffer(1) end, { desc = "Move buffer right" })
+	vim.api.nvim_create_user_command("LuaBuffToggleHighlight", function() luabuff.toggle_highlight_current() end, { desc = "Toggle highlight on current buffer" })
 
 	vim.api.nvim_create_user_command("LuaBuffSortBy", function(opts)
 		local args = vim.split(opts.args, "%s+")

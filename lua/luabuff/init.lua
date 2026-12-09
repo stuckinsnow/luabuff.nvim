@@ -5,6 +5,7 @@ local cache = require("luabuff.cache")
 local buffer_renderer = require("luabuff.buffer-renderer")
 local buffer_state = require("luabuff.buffer-state")
 local pin_manager = require("luabuff.pin-manager")
+local highlight_manager = require("luabuff.highlight-manager")
 local highlights = require("luabuff.highlights")
 local error_messages = require("luabuff.error-messages")
 
@@ -14,6 +15,7 @@ local config = {
 	active_separators = "",
 	inactive_separators = "╲",
 	pinned_key = "LuaBuffPinnedBuffers",
+	highlighted_key = "LuaBuffHighlightedBuffers",
 	pin_icon = "📌",
 	modified_icon = "●",
 	show_error_count = false,
@@ -35,6 +37,8 @@ function M.setup(opts)
 	cache.setup_events(config)
 
 	pin_manager.setup(config)
+	highlight_manager.setup(config)
+	highlights.setup()
 end
 
 -- Create buffer position mapping
@@ -199,11 +203,22 @@ function M.toggle_pin_current()
 	pin_manager.toggle_pin_current()
 end
 
+function M.toggle_highlight_current()
+	highlight_manager.toggle_highlight_current()
+end
+
+function M.is_highlighted(bufnr)
+	return highlight_manager.is_highlighted(bufnr)
+end
+
 local buffer_order = require("luabuff.buffer-order")
 
 function M.move_buffer(direction)
 	buffer_order.move_buffer(direction, get_sorted_buffers, custom_order, save_positions)
 end
+
+-- Setup default highlight groups
+highlights.setup()
 
 -- User commands
 require("luabuff.commands").setup(M, config, get_sorted_buffers, custom_order, save_positions)

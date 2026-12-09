@@ -68,6 +68,11 @@ function M.setup(luabuff_module)
 	vim.keymap.set("n", "<leader>bp", function()
 		luabuff_module.toggle_pin_current()
 	end, { desc = "Toggle pin current buffer" })
+
+	-- Highlight/unhighlight current buffer without moving it
+	vim.keymap.set("n", "<leader>bh", function()
+		luabuff_module.toggle_highlight_current()
+	end, { desc = "Toggle highlight current buffer" })
 end
 
 return M

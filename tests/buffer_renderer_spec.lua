@@ -6,12 +6,15 @@ local buffer_state = require("luabuff.buffer-state")
 local cache = require("luabuff.cache")
 local highlights = require("luabuff.highlights")
 local pin_manager = require("luabuff.pin-manager")
+local highlight_manager = require("luabuff.highlight-manager")
 
 local test, finish = h.new_suite()
 
 local function setup_renderer(opts)
 	pin_manager.setup({ pinned_key = "LuaBuffTestRenderPinned" })
 	pin_manager.reset()
+	highlight_manager.setup({ highlighted_key = "LuaBuffTestRenderHighlighted" })
+	highlight_manager.reset()
 	cache.invalidate()
 	renderer.setup({
 		config = vim.tbl_extend("force", {
@@ -148,6 +151,27 @@ test("show_error_count displays error count only when enabled and errors > 0", f
 	h.assert_contains(out_both, "1 - luabuff_err.lua E 1 W 2", "both error and warn counts shown")
 
 	vim.diagnostic.reset(ns, buf)
+end)
+
+test("renders highlighted buffers with highlighted groups without moving them", function()
+	setup_renderer()
+	local buf1 = h.reset_buffers()
+	vim.api.nvim_buf_set_name(buf1, "/tmp/luabuff_h1.lua")
+	local buf2 = h.create_buf("/tmp/luabuff_h2.lua")
+
+	vim.api.nvim_set_current_buf(buf1)
+	highlight_manager.toggle_highlight(buf2)
+	cache.invalidate()
+
+	local out = renderer.render_buffers({ buf1, buf2 }, { [1] = buf1, [2] = buf2 })
+	h.assert_contains(out, "%#LualineBufferHighlighted# 2 - luabuff_h2.lua ", "inactive highlighted buffer uses LualineBufferHighlighted")
+
+	vim.api.nvim_set_current_buf(buf2)
+	cache.invalidate()
+	local out_active = renderer.render_buffers({ buf1, buf2 }, { [1] = buf1, [2] = buf2 })
+	h.assert_contains(out_active, "%#LualineBufferActiveHighlighted# 2 - luabuff_h2.lua ", "active highlighted buffer uses LualineBufferActiveHighlighted")
+
+	highlight_manager.reset()
 end)
 
 return finish()
