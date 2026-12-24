@@ -52,7 +52,7 @@ local function resolve_highlight_colors()
 		end
 	end
 
-	local inactive_hl = vim.api.nvim_get_hl(0, { name = "lualine_buffer_inactive", link = false })
+	local inactive_hl = vim.api.nvim_get_hl(0, { name = "LuaBuffInactive", link = false })
 	local inactive_bg
 	if next(inactive_hl) ~= nil then
 		inactive_bg = inactive_hl.bg and string.format("#%06x", inactive_hl.bg) or nil
@@ -67,12 +67,12 @@ end
 function M.setup_default_highlights()
 	local purple, dark_fg, inactive_bg = resolve_highlight_colors()
 
-	apply_default_hl("LualineBufferHighlighted", {
+	apply_default_hl("LuaBuffHighlighted", {
 		fg = purple,
 		bg = inactive_bg,
 		bold = true,
 	})
-	apply_default_hl("LualineBufferActiveHighlighted", {
+	apply_default_hl("LuaBuffActiveHighlighted", {
 		fg = dark_fg,
 		bg = purple,
 		bold = true,
@@ -105,7 +105,7 @@ end
 -- Create dynamic separator highlight
 function M.create_separator_highlight(from_bg, to_bg, separator_type)
 	local hl_name =
-		string.format("LualineDynamicSep_%s_%s_%s", from_bg:gsub("#", ""), to_bg:gsub("#", ""), separator_type)
+		string.format("LuaBuffDynamicSep_%s_%s_%s", from_bg:gsub("#", ""), to_bg:gsub("#", ""), separator_type)
 
 	vim.api.nvim_set_hl(0, hl_name, { fg = from_bg, bg = to_bg })
 
@@ -123,44 +123,44 @@ function M.get_buffer_highlight(bufnr)
 	-- Priority: highlighted > diagnostics > git > active/pinned > state
 	if highlighted then
 		if state == "active" then
-			return "LualineBufferActiveHighlighted"
+			return "LuaBuffActiveHighlighted"
 		end
-		return "LualineBufferHighlighted"
+		return "LuaBuffHighlighted"
 	end
 
 	if max_severity then
 		if state == "active" then
-			return "LualineBufferActive" .. max_severity:gsub("^%l", string.upper)
+			return "LuaBuffActive" .. max_severity:gsub("^%l", string.upper)
 		else
-			return "LualineBuffer" .. max_severity:gsub("^%l", string.upper)
+			return "LuaBuff" .. max_severity:gsub("^%l", string.upper)
 		end
 	end
 
 	if git_status then
 		if state == "active" then
-			return "LualineBufferActiveGit" .. git_status:gsub("^%l", string.upper)
+			return "LuaBuffActiveGit" .. git_status:gsub("^%l", string.upper)
 		else
-			return "LualineBufferGit" .. git_status:gsub("^%l", string.upper)
+			return "LuaBuffGit" .. git_status:gsub("^%l", string.upper)
 		end
 	end
 
 	-- Active buffer always takes precedence for remaining cases
 	if state == "active" then
 		if pinned then
-			return "LualineBufferActivePinned"
+			return "LuaBuffActivePinned"
 		end
-		return "lualine_buffer_normal"
+		return "LuaBuffActive"
 	end
 
 	if pinned then
-		return "LualineBufferPinned"
+		return "LuaBuffPinned"
 	end
 
 	-- Default state-based highlight
 	if state == "visible" then
-		return "LualineBufferVisible"
+		return "LuaBuffVisible"
 	end
-	return "lualine_buffer_inactive"
+	return "LuaBuffInactive"
 end
 
 return M

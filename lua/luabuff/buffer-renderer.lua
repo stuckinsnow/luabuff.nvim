@@ -55,7 +55,7 @@ function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 
 	-- Add "more before" indicator
 	if has_more_before then
-		local indicator = string.format("%%#LualineBufferScrollIndicator# ‹‹ %d %%*", start_pos - 1)
+		local indicator = string.format("%%#LuaBuffScrollIndicator# ‹‹ %d %%*", start_pos - 1)
 		table.insert(buffer_strings, indicator)
 	end
 
@@ -111,7 +111,7 @@ function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 			else
 				local inactive_sep = (config and config.inactive_separators) or "|"
 				buffer_str =
-					string.format("%%#LualineBufferSeparator#%s%%#%s# %s %%*", inactive_sep, highlight, display_name)
+					string.format("%%#LuaBuffSeparator#%s%%#%s# %s %%*", inactive_sep, highlight, display_name)
 			end
 		end
 
@@ -126,7 +126,7 @@ function M.render_buffers(buffers, buffer_position_map, buffer_movement)
 		local remaining = #buffers - end_pos
 		local inactive_sep = (config and config.inactive_separators) or "|"
 		local indicator = string.format(
-			"%%#LualineBufferSeparator#%s%%#LualineBufferScrollIndicator# %d ›› %%*",
+			"%%#LuaBuffSeparator#%s%%#LuaBuffScrollIndicator# %d ›› %%*",
 			inactive_sep,
 			remaining
 		)

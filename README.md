@@ -193,31 +193,31 @@ luabuff uses the following highlight groups that you can customize:
 
 ### Buffer States
 
-- `lualine_buffer_normal` - Active buffer
-- `lualine_buffer_inactive` - Inactive buffer
-- `LualineBufferVisible` - Buffer visible in a window
-- `LualineBufferPinned` - Pinned buffer
-- `LualineBufferActivePinned` - Active pinned buffer
-- `LualineBufferHighlighted` - Highlighted buffer (defaults to monomuted purple text on standard bg)
-- `LualineBufferActiveHighlighted` - Active highlighted buffer (defaults to dark text on monomuted purple bg)
+- `LuaBuffActive` - Active buffer
+- `LuaBuffInactive` - Inactive buffer
+- `LuaBuffVisible` - Buffer visible in a window
+- `LuaBuffPinned` - Pinned buffer
+- `LuaBuffActivePinned` - Active pinned buffer
+- `LuaBuffHighlighted` - Highlighted buffer (defaults to monomuted purple text on standard bg)
+- `LuaBuffActiveHighlighted` - Active highlighted buffer (defaults to dark text on monomuted purple bg)
 
 ### Diagnostics
 
-- `LualineBufferError` / `LualineBufferActiveError`
-- `LualineBufferWarn` / `LualineBufferActiveWarn`
-- `LualineBufferInfo` / `LualineBufferActiveInfo`
-- `LualineBufferHint` / `LualineBufferActiveHint`
+- `LuaBuffError` / `LuaBuffActiveError`
+- `LuaBuffWarn` / `LuaBuffActiveWarn`
+- `LuaBuffInfo` / `LuaBuffActiveInfo`
+- `LuaBuffHint` / `LuaBuffActiveHint`
 
 ### Git Status
 
-- `LualineBufferGitAdded` / `LualineBufferActiveGitAdded`
-- `LualineBufferGitChanged` / `LualineBufferActiveGitChanged`
-- `LualineBufferGitDeleted` / `LualineBufferActiveGitDeleted`
+- `LuaBuffGitAdded` / `LuaBuffActiveGitAdded`
+- `LuaBuffGitChanged` / `LuaBuffActiveGitChanged`
+- `LuaBuffGitDeleted` / `LuaBuffActiveGitDeleted`
 
 ### UI Elements
 
-- `LualineBufferSeparator` - Inactive buffer separators
-- `LualineBufferScrollIndicator` - Scroll indicators
+- `LuaBuffSeparator` - Inactive buffer separators
+- `LuaBuffScrollIndicator` - Scroll indicators
 
 ## 🔧 Advanced Usage
 

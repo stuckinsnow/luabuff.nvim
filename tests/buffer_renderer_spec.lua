@@ -42,9 +42,9 @@ test("renders single unnamed active buffer without separators", function()
 
 	local out = renderer.render_buffers({ buf }, { [1] = buf })
 	h.assert_contains(out, "[No Name]", "unnamed buffer label")
-	h.assert_contains(out, "%#lualine_buffer_normal#", "active highlight")
-	h.assert_not_contains(out, "LualineDynamicSep_", "single active buffer has no dynamic separators")
-	h.assert_not_contains(out, "LualineBufferSeparator", "single active buffer has no inactive separator")
+	h.assert_contains(out, "%#LuaBuffActive#", "active highlight")
+	h.assert_not_contains(out, "LuaBuffDynamicSep_", "single active buffer has no dynamic separators")
+	h.assert_not_contains(out, "LuaBuffSeparator", "single active buffer has no inactive separator")
 end)
 
 test("renders named buffers with icons and separators", function()
@@ -66,9 +66,9 @@ test("renders named buffers with icons and separators", function()
 	h.assert_contains(out, "P 1 - luabuff_alpha.lua", "pinned first buffer")
 	h.assert_contains(out, "2 - luabuff_beta.lua", "active middle buffer")
 	h.assert_contains(out, "3 - luabuff_gamma.lua *", "modified third buffer")
-	h.assert_contains(out, "LualineDynamicSep_", "active middle buffer has dynamic separators")
+	h.assert_contains(out, "LuaBuffDynamicSep_", "active middle buffer has dynamic separators")
 	-- Buffer immediately after active (buf3) should not have inactive separator
-	h.assert_not_contains(out, "LualineBufferSeparator", "no inactive separator on first or post-active buffer")
+	h.assert_not_contains(out, "LuaBuffSeparator", "no inactive separator on first or post-active buffer")
 
 	vim.bo[buf3].modified = false
 	pin_manager.reset()
@@ -93,7 +93,7 @@ test("renders scroll indicators when buffers exceed max_visible_buffers", functi
 	end
 
 	local out = renderer.render_buffers(bufs, pos_map)
-	h.assert_contains(out, "LualineBufferScrollIndicator", "scroll indicator present")
+	h.assert_contains(out, "LuaBuffScrollIndicator", "scroll indicator present")
 	h.assert_contains(out, "‹‹ 2", "2 buffers hidden before")
 	h.assert_contains(out, "1 ››", "1 buffer hidden after")
 	h.assert_contains(out, "4 - luabuff_s4.lua", "active buffer visible")
@@ -164,12 +164,12 @@ test("renders highlighted buffers with highlighted groups without moving them", 
 	cache.invalidate()
 
 	local out = renderer.render_buffers({ buf1, buf2 }, { [1] = buf1, [2] = buf2 })
-	h.assert_contains(out, "%#LualineBufferHighlighted# 2 - luabuff_h2.lua ", "inactive highlighted buffer uses LualineBufferHighlighted")
+	h.assert_contains(out, "%#LuaBuffHighlighted# 2 - luabuff_h2.lua ", "inactive highlighted buffer uses LuaBuffHighlighted")
 
 	vim.api.nvim_set_current_buf(buf2)
 	cache.invalidate()
 	local out_active = renderer.render_buffers({ buf1, buf2 }, { [1] = buf1, [2] = buf2 })
-	h.assert_contains(out_active, "%#LualineBufferActiveHighlighted# 2 - luabuff_h2.lua ", "active highlighted buffer uses LualineBufferActiveHighlighted")
+	h.assert_contains(out_active, "%#LuaBuffActiveHighlighted# 2 - luabuff_h2.lua ", "active highlighted buffer uses LuaBuffActiveHighlighted")
 
 	highlight_manager.reset()
 end)
