@@ -66,13 +66,10 @@ function M.error_component()
 				local display_lines = #lines > 1 and lines[1] .. "+" or table.concat(lines, ",")
 				local entry = "%#QuickFixLine#"
 					.. bufnr
-					.. "%*"
 					.. "%#MiniFilesFile#"
 					.. ":"
-					.. "%*"
 					.. "%#lualine_error#"
 					.. display_lines
-					.. "%*"
 				table.insert(error_list, entry)
 			else
 				-- Clean up invalid buffers from cache
@@ -81,7 +78,7 @@ function M.error_component()
 		end
 
 		if #error_list > 0 then
-			return table.concat(error_list, ", ")
+			return table.concat(error_list, "%#LuaBuffInactive#, ")
 		else
 			return ""
 		end
